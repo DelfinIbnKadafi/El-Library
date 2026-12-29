@@ -174,12 +174,15 @@ EL_EXPORT int elp_Supports(void)
 
 EL_EXPORT int elp_Load(const ELApi *a)
 {
+    if (a == NULL) return 1;
+    if (a->version != EL_PLUGIN_API_VERSION) return 1;
+
     api = a;
 
-    api->Register("hash_djb2(str):int", native_djb2);
-    api->Register("hash_fnv1a(str):int", native_fnv1a);
-    api->Register("hash_crc32(str):int", native_crc32);
-    api->Register("sha256(str):str", native_sha256);
+    if (!api->Register("hash_djb2(str):int", native_djb2)) return 1;
+    if (!api->Register("hash_fnv1a(str):int", native_fnv1a)) return 1;
+    if (!api->Register("hash_crc32(str):int", native_crc32)) return 1;
+    if (!api->Register("sha256(str):str", native_sha256)) return 1;
 
     return 0;
 }

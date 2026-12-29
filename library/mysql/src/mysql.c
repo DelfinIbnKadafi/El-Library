@@ -1256,6 +1256,9 @@ EL_EXPORT int elp_Load(const ELApi *a)
     };
     size_t i;
 
+    if (a == NULL) return 1;
+    if (a->version != EL_PLUGIN_API_VERSION) return 1;
+
     api = a;
 
     for (i = 0; i < sizeof(natives) / sizeof(natives[0]); i++) {

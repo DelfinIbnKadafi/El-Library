@@ -42,8 +42,8 @@ static int read_env(void) {
     FILE *file = fopen(".env", "r");
 
     if (file == NULL) {
-        fprintf(stderr, "[dotenv] Could not open .env\n");
-        return 0;
+        /* Missing .env is not fatal: lookups will return NONE. */
+        return 1;
     }
 
     char contents[ENV_MAX_SIZE];
@@ -245,6 +245,7 @@ EL_EXPORT int elp_Supports(void) {
 // Load plugin.
 EL_EXPORT int elp_Load(const ELApi *a) {
     if (a == NULL) return 1;
+    if (a->version != EL_PLUGIN_API_VERSION) return 1;
 
     api = a;
 

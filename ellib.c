@@ -33,7 +33,7 @@
 #endif
 #endif
 
-#define APP_VERSION "1.3.0"
+#define APP_VERSION "1.4.0"
 #define MAX_FILES 128
 #define MAX_PATH_LEN 4096
 #define MAX_JSON_SIZE (1024 * 1024)
@@ -515,9 +515,14 @@ static int create_temp_directory(char *out, size_t capacity)
         return 0;
     }
 
-    if (!DeleteFileA(candidate) ||
-        (!CreateDirectoryA(candidate, NULL) && !is_directory(candidate)))
+    /* Retry a few times to avoid rare name collisions. */
+    if (!DeleteFileA(candidate))
         return 0;
+
+    if (!CreateDirectoryA(candidate, NULL)) {
+        save_win_error(GetLastError());
+        return 0;
+    }
 
     strcpy(out, candidate);
     return 1;
@@ -1424,6 +1429,112 @@ static int check_package_root(const char *root, void *context)
     return 1;
 }
 
+typedef struct {
+    int count;
+} ListContext;
+
+static int print_library_info(const char *package_path, void *context)
+{
+    char manifest[MAX_PATH_LEN];
+    Library lib;
+    ListContext *ctx = (ListContext *)context;
+
+    if (!path_join(manifest, sizeof(manifest), package_path, "library.json") ||
+        !read_manifest(manifest, &lib))
+        return 0;
+
+    printf("  - %s", lib.name);
+    if (lib.file_count > 0)
+        printf("  (%d file%s)", lib.file_count, lib.file_count == 1 ? "" : "s");
+    if (lib.plugin_count > 0)
+        printf("  [%d plugin%s]", lib.plugin_count, lib.plugin_count == 1 ? "" : "s");
+    if (lib.plugin_declared > lib.plugin_count)
+        printf("  (other-platform plugins omitted)");
+    printf("\n");
+    ctx->count++;
+    return 0;
+}
+
+static int list_installed_libraries(void)
+{
+    ListContext ctx = {0};
+
+    if (!is_directory(library_dir)) {
+        puts("No libraries installed.");
+        return 0;
+    }
+
+    puts("Installed libraries:");
+    for_each_subdirectory(library_dir, print_library_info, &ctx);
+
+    if (ctx.count == 0)
+        puts("  (none)");
+    return 0;
+}
+
+static int show_library_info(const char *name)
+{
+    char package_path[MAX_PATH_LEN];
+    char manifest[MAX_PATH_LEN];
+    Library lib;
+    FILE *f;
+    char *json = NULL;
+    long size;
+    char version[128] = "";
+    char description[512] = "";
+    char author[256] = "";
+
+    if (!path_join(package_path, sizeof(package_path), library_dir, name) ||
+        !path_join(manifest, sizeof(manifest), package_path, "library.json")) {
+        printf("Error: invalid library name.\n");
+        return 1;
+    }
+
+    if (!is_directory(package_path)) {
+        printf("Error: library not installed: %s\n", name);
+        return 1;
+    }
+
+    if (!read_manifest(manifest, &lib)) {
+        printf("Error: cannot read manifest for '%s'.\n", name);
+        return 1;
+    }
+
+    f = fopen(manifest, "rb");
+    if (f && fseek(f, 0, SEEK_END) == 0) {
+        size = ftell(f);
+        if (size > 0 && size <= MAX_JSON_SIZE) {
+            rewind(f);
+            json = (char *)malloc((size_t)size + 1);
+            if (json) {
+                size_t bytes = fread(json, 1, (size_t)size, f);
+                json[bytes] = '\0';
+                json_string(json, "version", version, sizeof(version));
+                json_string(json, "description", description, sizeof(description));
+                json_string(json, "author", author, sizeof(author));
+            }
+        }
+    }
+    if (f) fclose(f);
+
+    printf("Name: %s\n", lib.name);
+    if (version[0]) printf("Version: %s\n", version);
+    if (author[0]) printf("Author: %s\n", author);
+    if (description[0]) printf("Description: %s\n", description);
+    printf("Path: %s\n", package_path);
+    printf("Files: %d\n", lib.file_count);
+    for (int i = 0; i < lib.file_count; i++)
+        printf("  - %s\n", lib.files[i]);
+    printf("Plugins (this platform): %d\n", lib.plugin_count);
+    for (int i = 0; i < lib.plugin_count; i++)
+        printf("  - %s\n", lib.plugins[i]);
+    if (lib.plugin_declared != lib.plugin_count)
+        printf("Plugins declared (all platforms): %d\n", lib.plugin_declared);
+
+    free(json);
+    return 0;
+}
+
 static int install_github(const char *repo,
                           const char *package_name,
                           int assume_yes,
@@ -1497,12 +1608,17 @@ static void usage(void)
     puts("  ellib install <library_name>");
     puts("  ellib install -g <username/repository_name> [-y]");
     puts("  ellib reinstall <library_name>");
+    puts("  ellib reinstall -g <username/repository_name> [-y]");
     puts("  ellib uninstall <library_name>");
+    puts("  ellib list");
+    puts("  ellib info <library_name>");
     puts("  ellib --version");
     puts("  ellib --help");
     puts("");
-    puts("-y installs the native plugins of an unofficial repository without");
-    puts("asking first.");
+    puts("Notes:");
+    puts("  -y installs the native plugins of an unofficial repository without");
+    puts("     asking first.");
+    puts("  list/info read libraries from the library folder next to ellib.");
 }
 
 int main(int argc, char **argv)
@@ -1524,6 +1640,16 @@ int main(int argc, char **argv)
          !strcmp(argv[1], "-h"))) {
         usage();
         return 0;
+    }
+
+    if (argc == 2 && !strcmp(argv[1], "list")) {
+        return list_installed_libraries();
+    }
+
+    if (argc == 3 &&
+        !strcmp(argv[1], "info") &&
+        valid_name(argv[2])) {
+        return show_library_info(argv[2]);
     }
 
     if (argc == 3 &&
@@ -1562,6 +1688,15 @@ int main(int argc, char **argv)
         (argc == 4 || !strcmp(argv[4], "-y") ||
          !strcmp(argv[4], "--yes"))) {
         return install_github(argv[3], NULL, argc == 5, 0) ? 0 : 1;
+    }
+
+    if ((argc == 4 || argc == 5) &&
+        !strcmp(argv[1], "reinstall") &&
+        !strcmp(argv[2], "-g") &&
+        valid_repo(argv[3]) &&
+        (argc == 4 || !strcmp(argv[4], "-y") ||
+         !strcmp(argv[4], "--yes"))) {
+        return install_github(argv[3], NULL, argc == 5, 1) ? 0 : 1;
     }
 
     if (argc == 3 &&

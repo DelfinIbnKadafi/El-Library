@@ -32,6 +32,14 @@ If the library has native plugins, ellib lists them and asks for confirmation fi
 ellib uninstall lib_name
 ```
 
+## Other commands
+
+```bash
+ellib list
+ellib info <library_name>
+ellib --version
+```
+
 ## How It Works?
 
 When you install new libary, ellib will find `library.json` in the repository, if the format is correct,

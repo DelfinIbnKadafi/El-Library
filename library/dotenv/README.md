@@ -26,10 +26,10 @@ var int port = env_int("PORT");
 | `env_float(key)` | Floating-point value |
 | `env_bool(key)` | Boolean value (`true`/`false` or `1`/`0`) |
 
-Each function returns `None` when the key is missing. Invalid numeric or
-boolean values produce an error. Blank lines and lines beginning with `#` are
-ignored; surrounding whitespace and matching single or double quotes are
-removed.
+Each function returns `None` when the key is missing or when no `.env` file is
+present in the current working directory. Invalid numeric or boolean values
+produce an error. Blank lines and lines beginning with `#` are ignored;
+surrounding whitespace and matching single or double quotes are removed.
 
 ## Build
 
