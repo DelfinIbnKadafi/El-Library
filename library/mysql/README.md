@@ -92,8 +92,7 @@ gcc -std=c99 -O2 -fPIC -shared -Isdk src/mysql.c -o mysql.so -ldl
 Use a 64-bit `gcc` if `elvm.exe` is 64-bit (the plugin must be built for the same CPU type as `elvm`).
 
 ```bat
-cd src
-gcc -std=c99 -O2 -shared -I. mysql.c -o ..\mysql.dll
+gcc -std=c99 -O2 -shared -Isdk src\\mysql.c -o mysql.dll
 ```
 
 or `mingw32-make` in the library root.
@@ -103,8 +102,7 @@ or `mingw32-make` in the library root.
 From a "x64 Native Tools Command Prompt":
 
 ```bat
-cd src
-cl /O2 /LD /I. mysql.c /Fe:..\mysql.dll
+cl /O2 /LD /Isdk src\\mysql.c /Fe:mysql.dll
 ```
 
 ### macOS
