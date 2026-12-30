@@ -28,6 +28,7 @@ such as password storage.
 ## Build
 
 The repository includes prebuilt Windows (`hashing.dll`) and Linux
-(`hashing.so`) plugins. To rebuild for your current system, run `make -C src`
-from this directory with GCC and Make installed. The build uses
-[`src/Makefile`](src/Makefile) and writes the plugin next to `library.json`.
+(`hashing.so`) plugins. To rebuild for your current system, run `make`
+from this directory with GCC and Make installed. The root
+[`Makefile`](Makefile) builds `src/hashing.c` and writes the plugin next
+to `library.json`. The plugin API header is in `sdk/elplugin.h`.

@@ -1,19 +1,17 @@
-
 CC = gcc
 CFLAGS = -std=c99 -Wall -Wextra -O2
-INCLUDE = -I C:\Projects\C\EL-Library\sdk
+INCLUDE = -Isdk
 
 ifeq ($(OS),Windows_NT)
     TARGET = dotenv.dll
 else
     TARGET = dotenv.so
     CFLAGS += -fPIC
-    INCLUDE = -I /mnt/c/Projects/C/EL-Library/sdk
 endif
 
 all: $(TARGET)
 
-$(TARGET): src/dotenv.c
+$(TARGET): src/dotenv.c sdk/elplugin.h
 	$(CC) $(CFLAGS) $(INCLUDE) -shared $< -o $@
 
 clean:
