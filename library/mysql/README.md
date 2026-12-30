@@ -399,8 +399,8 @@ mysql/
   library.json          the library description (lists the plugin files)
   README.md             this file
   mysql.so              the plugin built for Linux x86-64
+  Makefile              builds the plugin for the current system
   sdk/elplugin.h        the plugin API header (a copy of the repository SDK header)
   src/mysql.c           the plugin source
-  Makefile              builds the plugin for the current system
   examples/*.ell        example programs
 ```
