@@ -73,20 +73,18 @@ Then install the MySQL client library on the machine, see [Finding the client li
 
 ## Building the plugin
 
-You need a C compiler (`gcc`). Nothing else: `elplugin.h`, the plugin header, is in `src/`.
+You need a C compiler (`gcc`). Nothing else: the plugin API header is in `sdk/elplugin.h`.
 
 ### Linux
 
 ```bash
-cd src
 make
 ```
 
 Or without `make`:
 
 ```bash
-cd src
-gcc -std=c99 -O2 -fPIC -shared -I. mysql.c -o ../mysql.so -ldl
+gcc -std=c99 -O2 -fPIC -shared -Isdk src/mysql.c -o mysql.so -ldl
 ```
 
 ### Windows (MinGW-w64)
@@ -94,25 +92,22 @@ gcc -std=c99 -O2 -fPIC -shared -I. mysql.c -o ../mysql.so -ldl
 Use a 64-bit `gcc` if `elvm.exe` is 64-bit (the plugin must be built for the same CPU type as `elvm`).
 
 ```bat
-cd src
-gcc -std=c99 -O2 -shared -I. mysql.c -o ..\mysql.dll
+gcc -std=c99 -O2 -shared -Isdk src\\mysql.c -o mysql.dll
 ```
 
-or `mingw32-make` in the `src` folder.
+or `mingw32-make` in the library root.
 
 ### Windows (Visual Studio)
 
 From a "x64 Native Tools Command Prompt":
 
 ```bat
-cd src
-cl /O2 /LD /I. mysql.c /Fe:..\mysql.dll
+cl /O2 /LD /Isdk src\\mysql.c /Fe:mysql.dll
 ```
 
 ### macOS
 
 ```bash
-cd src
 make
 ```
 
@@ -402,8 +397,8 @@ mysql/
   library.json          the library description (lists the plugin files)
   README.md             this file
   mysql.so              the plugin built for Linux x86-64
+  Makefile              builds the plugin for the current system
+  sdk/elplugin.h        the plugin API header (a copy of the repository SDK header)
   src/mysql.c           the plugin source
-  src/elplugin.h        the plugin API header (a copy of El-Language/src/elplugin.h)
-  src/Makefile          builds the plugin for the current system
   examples/*.ell        example programs
 ```

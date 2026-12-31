@@ -2,19 +2,19 @@
 # The result is put next to library.json.
 
 CC = gcc
-CFLAGS = -std=c99 -Wall -Wextra -O2 -I../../../sdk
+CFLAGS = -std=c99 -Wall -Wextra -O2 -Isdk
 
 ifeq ($(OS),Windows_NT)
-TARGET = ../hashing.dll
+TARGET = hashing.dll
 else
-TARGET = ../hashing.so
+TARGET = hashing.so
 CFLAGS += -fPIC
 endif
 
 all: $(TARGET)
 
-$(TARGET): hashing.c
-	$(CC) $(CFLAGS) -shared hashing.c -o $(TARGET)
+$(TARGET): src/hashing.c sdk/elplugin.h
+	$(CC) $(CFLAGS) -shared src/hashing.c -o $(TARGET)
 
 clean:
 	rm -f $(TARGET)
