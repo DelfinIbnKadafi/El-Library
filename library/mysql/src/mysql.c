@@ -13,6 +13,9 @@
  * Every result set is copied into plugin memory right away, so a result stays
  * valid after more queries and can be read in any order.
  *
+ * Built with Plugin SDK v2: adds mysql_row_dict and mysql_fetch_dict for reading
+ * a row as an EL dict (SQL NULL becomes NONE).
+ *
  * See README.md for the full list of functions.
  */
 
@@ -24,6 +27,7 @@
 #include <stdint.h>
 #include <limits.h>
 #include <ctype.h>
+#include <stddef.h>
 #include "elplugin.h"
 
 #ifdef _WIN32
@@ -32,7 +36,16 @@
 #include <dlfcn.h>
 #endif
 
+#define EL_HAS(api, field) ((api)->size >= offsetof(ELApi, field) + sizeof((api)->field))
+
 static const ELApi *api;
+
+static int has_dict_api(void)
+{
+    return EL_HAS(api, DictNew) && EL_HAS(api, DictSetStr) &&
+           EL_HAS(api, DictSetNone) && EL_HAS(api, ReturnDict) &&
+           EL_HAS(api, DictFree);
+}
 
 /* ------------------------------------------------------------------ */
 /* Client library functions (declared here, loaded at run time)        */
@@ -1213,6 +1226,73 @@ static void native_field_float(ELCall *call)
 }
 
 /* ------------------------------------------------------------------ */
+/* Dict rows (v2)                                                       */
+/* ------------------------------------------------------------------ */
+
+/* Return row 'row' of 'result' as a dict keyed by column name.
+   An SQL NULL becomes NONE. Reports an error on an out-of-range row. */
+static void return_row_dict(ELCall *call, const char *function,
+                            Result *result, long long row)
+{
+    ELDict *dict;
+    int f;
+
+    if (row < 0 || row >= result->rows) {
+        api->Error(call, "%s: row %lld is out of range (the result has %d row(s))",
+                   function, row, result->rows);
+        return;
+    }
+
+    dict = api->DictNew();
+
+    if (!dict) {
+        api->Error(call, "%s: out of memory", function);
+        return;
+    }
+
+    for (f = 0; f < result->fields; f++) {
+        const char *value = result->cells[(size_t)row * result->fields + f];
+
+        if (value)
+            api->DictSetStr(dict, result->names[f], value);
+        else
+            api->DictSetNone(dict, result->names[f]);
+    }
+
+    api->ReturnDict(call, dict);
+    api->DictFree(dict);
+}
+
+/* mysql_row_dict(result, row):dict */
+static void native_row_dict(ELCall *call)
+{
+    Result *result = get_result(call, "mysql_row_dict", 0);
+
+    if (result)
+        return_row_dict(call, "mysql_row_dict", result, api->GetInt(call, 1));
+}
+
+/* mysql_fetch_dict(result):dict
+   Moves to the next row and returns it as a dict, or NONE at the end. */
+static void native_fetch_dict(ELCall *call)
+{
+    Result *result = get_result(call, "mysql_fetch_dict", 0);
+
+    if (!result)
+        return;
+
+    if (result->cursor < result->rows)
+        result->cursor++;
+
+    if (result->cursor >= result->rows) {
+        api->ReturnNone(call);
+        return;
+    }
+
+    return_row_dict(call, "mysql_fetch_dict", result, result->cursor);
+}
+
+/* ------------------------------------------------------------------ */
 /* Plugin entry points                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -1257,13 +1337,18 @@ EL_EXPORT int elp_Load(const ELApi *a)
     size_t i;
 
     if (a == NULL) return 1;
-    if (a->version != EL_PLUGIN_API_VERSION) return 1;
+    if (a->version < 1 || a->version > EL_PLUGIN_API_VERSION) return 1;
 
     api = a;
 
     for (i = 0; i < sizeof(natives) / sizeof(natives[0]); i++) {
         if (!api->Register(natives[i].signature, natives[i].function))
             return 1;
+    }
+
+    if (has_dict_api()) {
+        if (!api->Register("mysql_row_dict(int, int):dict", native_row_dict)) return 1;
+        if (!api->Register("mysql_fetch_dict(int):dict", native_fetch_dict)) return 1;
     }
 
     return 0;
@@ -1295,4 +1380,10 @@ EL_EXPORT void elp_Unload(void)
     results = NULL;
     connection_capacity = 0;
     result_capacity = 0;
+
+    if (client) {
+        close_library(client);
+        client = NULL;
+        client_name[0] = '\0';
+    }
 }

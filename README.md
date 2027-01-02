@@ -81,7 +81,7 @@ A library can also have native plugins (a `.dll`, `.so` or `.dylib`) that add ne
 
 `files` can be left out when a library is only a plugin. ellib installs only the plugin file for your system, and elvm loads it when the program says `library "hashing";`.
 
-The header for writing a plugin is `sdk/elplugin.h`, and `library/hashing/` is a small working example with its source in `library/hashing/src/`. For the full guide, see Plugins and Writing a Plugin in the El Language docs.
+The header for writing a plugin is `sdk/elplugin.h` (Plugin SDK v2, `EL_PLUGIN_API_VERSION 2`), and `library/hashing/` is a small working example with its source in `library/hashing/src/`. SDK v2 adds `dict` arguments and return values through the `ELDict` API; plugins declare version 2 with `elp_Supports()` and check `api->size` before calling v2 fields. Elvm also still loads v1 plugins. See [`plugin-sdk.md`](plugin-sdk.md) for the full ABI reference, and Plugins and Writing a Plugin in the El Language docs for the authoring guide.
 
 Every plugin file listed in `plugins` has to exist in the repository, so build the plugin for each system you list and commit the result.
 

@@ -20,6 +20,10 @@
       "file_md": "content/publishing/library-json.md",
       "desc": "The manifest file that describes a library."
     },
+    "Plugin SDK v2": {
+      "file_md": "content/publishing/plugin-sdk.md",
+      "desc": "Build native plugins with ELApi v2 and dict support."
+    },
     "Publish a Library": {
       "file_md": "content/publishing/publish.md",
       "desc": "How to add your library to the official repository."

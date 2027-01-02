@@ -56,4 +56,4 @@ The official docs catalog and repository checks expect:
 
 ## Plugin notes
 
-A plugin is native code that runs with the user's permissions. Build the plugin for each system you list and commit the result. The plugin SDK header is `sdk/elplugin.h`. For the full guide, see the [El Language plugin docs](https://el-lang.my.id/).
+A plugin is native code that runs with the user's permissions. Build the plugin for each system you list and commit the result. The plugin SDK header is `sdk/elplugin.h` (SDK v2, `EL_PLUGIN_API_VERSION 2`), which adds `dict` arguments and return values on top of the v1 API; v1 plugins still load. See [Plugin SDK v2](#content/publishing/plugin-sdk.md) for the ABI summary, [`plugin-sdk.md`](https://github.com/DelfinIbnKadafi/El-Library/blob/main/plugin-sdk.md) for the full reference, and the [El Language plugin docs](https://el-lang.my.id/) for the authoring guide.

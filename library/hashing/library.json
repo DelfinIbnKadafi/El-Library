@@ -1,7 +1,7 @@
 {
   "name": "hashing",
   "description": "Hash functions: djb2, FNV-1a, CRC-32 and SHA-256.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "Delfin Ibn Kadafi",
   "plugins": ["hashing.so", "hashing.dll"]
 }

@@ -21,7 +21,7 @@ library/
     mylib.ell
 ```
 
-For a plugin library:
+For a plugin library (built with Plugin SDK v2):
 
 ```text
 library/
@@ -34,7 +34,10 @@ library/
       myplugin.c
     sdk/
       elplugin.h
+    Makefile
 ```
+
+Copy `sdk/elplugin.h` from this repository into your library's `sdk/` folder and build against it. The header defines `EL_PLUGIN_API_VERSION 2`; export `elp_Supports()` returning that version, and check `api->size` before using v2 fields such as the `ELDict` functions.
 
 ## Checklist
 
@@ -43,7 +46,7 @@ Before opening a pull request, make sure:
 - The folder name matches `name` in `library.json`.
 - `name`, `description`, `version`, and `author` are filled in.
 - `files` or `plugins` lists real files that exist in the folder.
-- Plugin libraries include binaries for the systems you support.
+- Plugin libraries include binaries for the systems you support, built against Plugin SDK v2 (`sdk/elplugin.h`).
 - The README explains how to use the library.
 
 ## After merge

@@ -1,0 +1,36 @@
+// Read query rows as dictionaries (Plugin SDK v2).
+// Column names become dict keys; an SQL NULL becomes a NONE entry.
+
+library "mysql";
+
+var int db = mysql_connect("127.0.0.1", "root", "secret", "el_test", 3306);
+
+if(db == NONE) =
+  print format("Cannot connect: %s", mysql_last_error());
+  exit;
+
+var int res = mysql_query(db, "SELECT 1 AS one, 'two' AS two, 3.5 AS three, NULL AS four");
+
+// Walk the result row by row as dicts. At the end, a NONE dict result arrives
+// in El as an empty dict, so len(row) == 0 means there are no more rows.
+var dict row = mysql_fetch_dict(res);
+
+while(len(row) > 0) =
+  print row;
+  print format("one=%s two=%s", str(row["one"]), row["two"]);
+  if(has_key(row, "four")) =
+    print "four is present (NONE when the column is SQL NULL)";
+  row = mysql_fetch_dict(res);
+
+// Or pick a row directly by its row number (0-based).
+var dict first = mysql_row_dict(res, 0);
+
+var int i = 0;
+
+while(i < len(first)) =
+  var str key = key_at(first, i);
+  print format("%s = %s", key, str(first[key]));
+  i++;
+
+mysql_free_result(res);
+mysql_close(db);

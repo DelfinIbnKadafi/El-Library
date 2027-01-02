@@ -35,6 +35,6 @@ library "lib_name";
 Elvm finds the folder, reads `library.json`, and loads the library files. A library can be:
 
 - **Module** — plain `.ell` source files listed in `files`.
-- **Plugin** — native compiled files (`.dll`, `.so`, `.dylib`) listed in `plugins` that add new functions to El.
+- **Plugin** — native compiled files (`.dll`, `.so`, `.dylib`) listed in `plugins` that add new functions to El, built with [Plugin SDK v2](#content/publishing/plugin-sdk.md) (including `dict` support).
 
 See [library.json](#content/publishing/library-json.md) for the manifest format.

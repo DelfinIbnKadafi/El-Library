@@ -20,7 +20,7 @@ mysql_free_result(res);
 mysql_close(db);
 ```
 
-Requires El Language **0.8.2 or newer** (the version that has plugins).
+Requires El Language **0.8.2 or newer** (the version that has plugins). Built with **Plugin SDK v2** (`EL_PLUGIN_API_VERSION 2`, `sdk/elplugin.h`) for `dict` rows; the v1 API calls used by the other functions remain compatible.
 
 ## Contents
 
@@ -73,7 +73,7 @@ Then install the MySQL client library on the machine, see [Finding the client li
 
 ## Building the plugin
 
-You need a C compiler (`gcc`). Nothing else: the plugin API header is in `sdk/elplugin.h`.
+You need a C compiler (`gcc`). Nothing else: the Plugin SDK v2 header is in `sdk/elplugin.h`.
 
 ### Linux
 
@@ -197,7 +197,7 @@ mysql_close(db);
 
 ## Function reference
 
-Argument types are `int`, `float`, `bool` and `str`. `db` is a connection handle and `res` a result handle (both `int`).
+Argument types are `int`, `float`, `bool` and `str`; return types also include `dict` (Plugin SDK v2). `db` is a connection handle and `res` a result handle (both `int`).
 
 ### Connections
 
@@ -234,6 +234,7 @@ Argument types are `int`, `float`, `bool` and `str`. `db` is a connection handle
 | `mysql_field(res, name)` | `str` | Value of column `name` in the current row. |
 | `mysql_field_int(res, name)` | `int` | Same, as an `int`. |
 | `mysql_field_float(res, name)` | `float` | Same, as a `float`. |
+| `mysql_fetch_dict(res)` | `dict` | Moves to the next row and gives it as a dict keyed by column name, or `NONE` when there are no more rows (SDK v2). A `NONE` dict result arrives in El as an empty dict, so check `len(row) > 0` to loop. |
 
 Column names are matched exactly first, then ignoring upper and lower case. Calling these before the first `mysql_fetch_row`, after it gave `false`, or with a name the result does not have, stops the program with an error that says why.
 
@@ -250,9 +251,10 @@ Row and column numbers start at 0.
 | `mysql_get(res, row, column)` | `str` | Value at that place. |
 | `mysql_get_int(res, row, column)` | `int` | Same, as an `int`. |
 | `mysql_get_float(res, row, column)` | `float` | Same, as a `float`. |
+| `mysql_row_dict(res, row)` | `dict` | The whole row as a dict keyed by column name (SDK v2). |
 | `mysql_free_result(res)` | nothing | Frees the result. The handle must not be used again. |
 
-An SQL `NULL` is read as `NONE` by all of the value functions above.
+An SQL `NULL` is read as `NONE` by all of the value functions above, and as a `NONE` entry in the dicts given by `mysql_row_dict` and `mysql_fetch_dict`.
 
 ## Handles
 
@@ -371,6 +373,7 @@ In the `examples` folder:
 | `errors.ell` | a failed connect, a failed query, `mysql_ping`, reading error numbers and texts |
 | `safe-input.ell` | taking text from the user and putting it in SQL safely with `mysql_escape` |
 | `random-access.ell` | reading by row and column number, column names, `NULL` |
+| `dict-rows.ell` | reading rows as dicts with `mysql_fetch_dict` and `mysql_row_dict` (SDK v2) |
 
 Change the host, user, password and database at the top to match your server. The examples create their own `el_demo_*` tables and remove them again.
 
